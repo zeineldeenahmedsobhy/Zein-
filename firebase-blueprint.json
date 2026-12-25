@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Live-editable global configuration for Sproutly controlled by admins and co-admins.",
+      "type": "object",
+      "properties": {
+        "heroTitleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "heroTitleAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "heroSubtitleEn": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "heroSubtitleAr": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "announcementEn": { "type": "string", "maxLength": 240 },
+        "announcementAr": { "type": "string", "maxLength": 240 },
+        "dailyMissionTitleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dailyMissionTitleAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dailyMissionDescEn": { "type": "string", "maxLength": 300 },
+        "dailyMissionDescAr": { "type": "string", "maxLength": 300 },
+        "dailyMissionPoints": { "type": "integer" },
+        "accentPreset": { "type": "string", "enum": ["emerald", "sunrise", "ocean", "blossom"] },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroTitleEn", "heroTitleAr", "dailyMissionTitleEn", "dailyMissionTitleAr", "dailyMissionPoints", "accentPreset", "updatedBy", "updatedAt"]
+    },
+    "CoAdmin": {
+      "title": "CoAdmin",
+      "description": "Authorized co-admin record enabling full live editing and management.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "addedBy": { "type": "string", "maxLength": 128 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "addedAt"]
+    },
+    "EcoFact": {
+      "title": "EcoFact",
+      "description": "Live-editable bilingual Did You Know urban greening fact.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "bodyEn": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "bodyAr": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": { "type": "string", "enum": ["Trees", "Cooling", "Air", "Pollinators", "Cities", "Water"] },
+        "statHighlight": { "type": "string", "maxLength": 60 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "titleAr", "bodyEn", "bodyAr", "category", "published", "createdBy", "createdAt"]
+    },
+    "CustomPlant": {
+      "title": "CustomPlant",
+      "description": "Admin-added plant species shown in the live Plant Guide encyclopedia.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "type": { "type": "string", "enum": ["Shade Tree", "Balcony Plant", "Herb", "Vegetable", "Flower"] },
+        "spaces": { "type": "array" },
+        "sunlight": { "type": "string", "enum": ["Low", "Medium", "Full Sun"] },
+        "waterEffort": { "type": "string", "enum": ["Easy", "Moderate", "Regular"] },
+        "co2PerYear": { "type": "number" },
+        "heatTolerance": { "type": "string", "maxLength": 40 },
+        "waterEveryDays": { "type": "integer" },
+        "careTipEn": { "type": "string", "maxLength": 300 },
+        "careTipAr": { "type": "string", "maxLength": 300 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameAr", "type", "sunlight", "waterEffort", "co2PerYear", "waterEveryDays", "published", "createdBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII cloud-synced Sproutly profile and progress summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "points": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "lastSpinDate": { "type": "string", "maxLength": 20 },
+        "quizBestScore": { "type": "integer" },
+        "completedMissionIds": { "type": "array" },
+        "favoriteFactIds": { "type": "array" },
+        "unlockedBadges": { "type": "array" },
+        "autoUpdateEnabled": { "type": "boolean" },
+        "companion": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "points", "streakDays", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document containing user email.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "updatedAt"]
+    },
+    "UserPlant": {
+      "title": "UserPlant",
+      "description": "A plant or tree tracked inside a user's personal garden.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "type": { "type": "string", "enum": ["Shade Tree", "Balcony Plant", "Herb", "Vegetable", "Flower"] },
+        "location": { "type": "string", "maxLength": 100 },
+        "datePlanted": { "type": "string", "maxLength": 20 },
+        "stage": { "type": "string", "enum": ["Seed", "Sprout", "Growing", "Thriving"] },
+        "waterEveryDays": { "type": "integer" },
+        "lastWateredDate": { "type": "string", "maxLength": 40 },
+        "health": { "type": "string", "enum": ["Healthy", "Yellow Leaves", "Dry Soil", "Pests"] },
+        "co2PerYear": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "type", "location", "datePlanted", "stage", "waterEveryDays", "lastWateredDate", "health", "co2PerYear", "updatedAt"]
+    },
+    "UserSpot": {
+      "title": "UserSpot",
+      "description": "A community green spot reported by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "locationDesc": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Schoolyard", "Street Corner", "Park", "Rooftop"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "status": { "type": "string", "enum": ["Needs Planting", "Planned", "Greened!"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "mapX": { "type": "number" },
+        "mapY": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "priority", "status", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII community ranking card.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 60 },
+        "greenScore": { "type": "integer" },
+        "plantsCount": { "type": "integer" },
+        "co2Saved": { "type": "number" },
+        "levelTitle": { "type": "string", "maxLength": 40 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "publicVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "greenScore", "plantsCount", "co2Saved", "levelTitle", "publicVisible", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Live site content and settings managed by admins and co-admins."
+    },
+    "/coAdmins/{coAdminId}": {
+      "schema": { "$ref": "#/entities/CoAdmin" },
+      "description": "Allowlist of co-admin emails keyed by sanitized lowercase email."
+    },
+    "/facts/{factId}": {
+      "schema": { "$ref": "#/entities/EcoFact" },
+      "description": "Live-editable bilingual Did You Know facts."
+    },
+    "/customPlants/{plantId}": {
+      "schema": { "$ref": "#/entities/CustomPlant" },
+      "description": "Admin-managed extra species for the Plant Guide."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Personal non-PII profile and game progress."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "PII-isolated private account email record."
+    },
+    "/users/{userId}/plants/{plantId}": {
+      "schema": { "$ref": "#/entities/UserPlant" },
+      "description": "Personal garden plants synced for signed-in users."
+    },
+    "/users/{userId}/spots/{spotId}": {
+      "schema": { "$ref": "#/entities/UserSpot" },
+      "description": "User's reported neighborhood green spots."
+    },
+    "/communityBoard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII community leaderboard entries."
+    }
+  }
+}

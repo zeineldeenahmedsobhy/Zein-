@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function emailToKey(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isPrimaryAdmin() {
+      return isEmailVerified() && request.auth.token.email.lower() == 'zeineldeenahmedsobhy@gmail.com';
+    }
+
+    function isCoAdmin() {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/coAdmins/$(emailToKey(request.auth.token.email)));
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || isCoAdmin();
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validation Blueprints
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+          'heroTitleEn', 'heroTitleAr',
+          'dailyMissionTitleEn', 'dailyMissionTitleAr',
+          'dailyMissionPoints', 'accentPreset', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroTitleEn', 'heroTitleAr',
+          'heroSubtitleEn', 'heroSubtitleAr',
+          'announcementEn', 'announcementAr',
+          'dailyMissionTitleEn', 'dailyMissionTitleAr',
+          'dailyMissionDescEn', 'dailyMissionDescAr',
+          'dailyMissionPoints', 'accentPreset', 'updatedBy', 'updatedAt'
+        ]) &&
+        isValidString(data.heroTitleEn, 1, 120) &&
+        isValidString(data.heroTitleAr, 1, 120) &&
+        (!('heroSubtitleEn' in data) || isValidString(data.heroSubtitleEn, 0, 260)) &&
+        (!('heroSubtitleAr' in data) || isValidString(data.heroSubtitleAr, 0, 260)) &&
+        (!('announcementEn' in data) || isValidString(data.announcementEn, 0, 240)) &&
+        (!('announcementAr' in data) || isValidString(data.announcementAr, 0, 240)) &&
+        isValidString(data.dailyMissionTitleEn, 1, 120) &&
+        isValidString(data.dailyMissionTitleAr, 1, 120) &&
+        (!('dailyMissionDescEn' in data) || isValidString(data.dailyMissionDescEn, 0, 300)) &&
+        (!('dailyMissionDescAr' in data) || isValidString(data.dailyMissionDescAr, 0, 300)) &&
+        data.dailyMissionPoints is int && data.dailyMissionPoints >= 5 && data.dailyMissionPoints <= 1000 &&
+        data.accentPreset in ['emerald', 'sunrise', 'ocean', 'blossom'] &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCoAdmin(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'addedBy', 'addedAt']) &&
+        isValidString(data.email, 5, 160) &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        (!('displayName' in data) || isValidString(data.displayName, 0, 80)) &&
+        data.addedBy == request.auth.uid &&
+        data.addedAt == request.time;
+    }
+
+    function isValidFact(data) {
+      return data.keys().hasAll(['titleEn', 'titleAr', 'bodyEn', 'bodyAr', 'category', 'published', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['titleEn', 'titleAr', 'bodyEn', 'bodyAr', 'category', 'statHighlight', 'published', 'createdBy', 'createdAt']) &&
+        isValidString(data.titleEn, 1, 140) &&
+        isValidString(data.titleAr, 1, 140) &&
+        isValidString(data.bodyEn, 1, 500) &&
+        isValidString(data.bodyAr, 1, 500) &&
+        data.category in ['Trees', 'Cooling', 'Air', 'Pollinators', 'Cities', 'Water'] &&
+        (!('statHighlight' in data) || isValidString(data.statHighlight, 0, 60)) &&
+        data.published is bool &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCustomPlant(data) {
+      return data.keys().hasAll(['nameEn', 'nameAr', 'type', 'sunlight', 'waterEffort', 'co2PerYear', 'waterEveryDays', 'published', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['nameEn', 'nameAr', 'type', 'spaces', 'sunlight', 'waterEffort', 'co2PerYear', 'heatTolerance', 'waterEveryDays', 'careTipEn', 'careTipAr', 'published', 'createdBy', 'createdAt']) &&
+        isValidString(data.nameEn, 1, 100) &&
+        isValidString(data.nameAr, 1, 100) &&
+        data.type in ['Shade Tree', 'Balcony Plant', 'Herb', 'Vegetable', 'Flower'] &&
+        (!('spaces' in data) || (data.spaces is list && data.spaces.size() <= 8 && (data.spaces.size() == 0 || data.spaces[0] is string))) &&
+        data.sunlight in ['Low', 'Medium', 'Full Sun'] &&
+        data.waterEffort in ['Easy', 'Moderate', 'Regular'] &&
+        (data.co2PerYear is int || data.co2PerYear is float) && data.co2PerYear >= 0 && data.co2PerYear <= 500 &&
+        (!('heatTolerance' in data) || isValidString(data.heatTolerance, 0, 40)) &&
+        data.waterEveryDays is int && data.waterEveryDays >= 1 && data.waterEveryDays <= 60 &&
+        (!('careTipEn' in data) || isValidString(data.careTipEn, 0, 300)) &&
+        (!('careTipAr' in data) || isValidString(data.careTipAr, 0, 300)) &&
+        data.published is bool &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'points', 'streakDays', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'points', 'streakDays',
+          'lastActiveDate', 'lastSpinDate', 'quizBestScore',
+          'completedMissionIds', 'favoriteFactIds', 'unlockedBadges',
+          'autoUpdateEnabled', 'companion', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.displayName, 1, 80) &&
+        data.points is int && data.points >= 0 && data.points <= 1000000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        (!('lastActiveDate' in data) || isValidString(data.lastActiveDate, 0, 20)) &&
+        (!('lastSpinDate' in data) || isValidString(data.lastSpinDate, 0, 20)) &&
+        (!('quizBestScore' in data) || (data.quizBestScore is int && data.quizBestScore >= 0 && data.quizBestScore <= 10000)) &&
+        (!('completedMissionIds' in data) || (data.completedMissionIds is list && data.completedMissionIds.size() <= 100)) &&
+        (!('favoriteFactIds' in data) || (data.favoriteFactIds is list && data.favoriteFactIds.size() <= 100)) &&
+        (!('unlockedBadges' in data) || (data.unlockedBadges is list && data.unlockedBadges.size() <= 40)) &&
+        (!('autoUpdateEnabled' in data) || data.autoUpdateEnabled is bool) &&
+        (!('companion' in data) || (data.companion is map && data.companion.size() <= 12)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'email', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.email, 5, 160) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUserPlant(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'type', 'location', 'datePlanted', 'stage', 'waterEveryDays', 'lastWateredDate', 'health', 'co2PerYear', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'type', 'location', 'datePlanted', 'stage', 'waterEveryDays', 'lastWateredDate', 'health', 'co2PerYear', 'notes', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.name, 1, 80) &&
+        data.type in ['Shade Tree', 'Balcony Plant', 'Herb', 'Vegetable', 'Flower'] &&
+        isValidString(data.location, 1, 100) &&
+        isValidString(data.datePlanted, 4, 20) &&
+        data.stage in ['Seed', 'Sprout', 'Growing', 'Thriving'] &&
+        data.waterEveryDays is int && data.waterEveryDays >= 1 && data.waterEveryDays <= 60 &&
+        isValidString(data.lastWateredDate, 4, 40) &&
+        data.health in ['Healthy', 'Yellow Leaves', 'Dry Soil', 'Pests'] &&
+        (data.co2PerYear is int || data.co2PerYear is float) && data.co2PerYear >= 0 && data.co2PerYear <= 500 &&
+        (!('notes' in data) || isValidString(data.notes, 0, 300)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUserSpot(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'priority', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'locationDesc', 'category', 'priority', 'status', 'notes', 'mapX', 'mapY', 'updatedAt']) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.name, 1, 100) &&
+        (!('locationDesc' in data) || isValidString(data.locationDesc, 0, 160)) &&
+        data.category in ['Schoolyard', 'Street Corner', 'Park', 'Rooftop'] &&
+        data.priority in ['Low', 'Medium', 'High'] &&
+        data.status in ['Needs Planting', 'Planned', 'Greened!'] &&
+        (!('notes' in data) || isValidString(data.notes, 0, 300)) &&
+        (!('mapX' in data) || ((data.mapX is int || data.mapX is float) && data.mapX >= 0 && data.mapX <= 100)) &&
+        (!('mapY' in data) || ((data.mapY is int || data.mapY is float) && data.mapY >= 0 && data.mapY <= 100)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'greenScore', 'plantsCount', 'co2Saved', 'levelTitle', 'publicVisible', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'greenScore', 'plantsCount', 'co2Saved', 'levelTitle', 'accentColor', 'publicVisible', 'updatedAt']) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.displayName, 1, 60) &&
+        data.greenScore is int && data.greenScore >= 0 && data.greenScore <= 1000000 &&
+        data.plantsCount is int && data.plantsCount >= 0 && data.plantsCount <= 5000 &&
+        (data.co2Saved is int || data.co2Saved is float) && data.co2Saved >= 0 && data.co2Saved <= 50000 &&
+        isValidString(data.levelTitle, 1, 40) &&
+        (!('accentColor' in data) || isValidString(data.accentColor, 0, 20)) &&
+        data.publicVisible is bool &&
+        data.updatedAt == request.time;
+    }
+
+    // Live site configuration (public read so guests see live CMS updates immediately)
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'live';
+      allow create: if isValidId(configId) && configId == 'live' && isValidAppConfig(incoming()) && isAdmin();
+      allow update: if isValidId(configId) && configId == 'live' && isValidAppConfig(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // Co-admin allowlist
+    match /coAdmins/{coAdminId} {
+      allow get: if isValidId(coAdminId) && (isAdmin() || (isEmailVerified() && coAdminId == emailToKey(request.auth.token.email)));
+      allow list: if isAdmin();
+      allow create: if isValidId(coAdminId) && isValidCoAdmin(incoming()) && isAdmin() && coAdminId == emailToKey(incoming().email);
+      allow update: if isValidId(coAdminId) && isValidCoAdmin(incoming()) && isAdmin() && incoming().email == existing().email;
+      allow delete: if isValidId(coAdminId) && isAdmin() && coAdminId != emailToKey('zeineldeenahmedsobhy@gmail.com');
+    }
+
+    // Live bilingual "Did You Know?" facts
+    match /facts/{factId} {
+      allow get: if isValidId(factId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(factId) && isValidFact(incoming()) && isAdmin() && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isValidId(factId) && isValidFact(incoming()) && isAdmin() && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(factId) && isAdmin();
+    }
+
+    // Admin-added Plant Guide entries
+    match /customPlants/{plantId} {
+      allow get: if isValidId(plantId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(plantId) && isValidCustomPlant(incoming()) && isAdmin() && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isValidId(plantId) && isValidCustomPlant(incoming()) && isAdmin() && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(plantId) && isAdmin();
+    }
+
+    // Public non-PII community leaderboard
+    match /communityBoard/{entryId} {
+      allow get: if isValidId(entryId) && (existing().publicVisible == true || (isSignedIn() && existing().ownerId == request.auth.uid) || isAdmin());
+      allow list: if resource.data.publicVisible == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(entryId) && entryId == request.auth.uid && isValidLeaderboardEntry(incoming());
+      allow update: if isSignedIn() && isValidId(entryId) && entryId == request.auth.uid && isValidLeaderboardEntry(incoming()) && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Private user profiles & subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId) && incoming().ownerId == existing().ownerId;
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Isolated PII document
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(docId) && docId == 'info' && isOwner(userId) && isValidPrivateInfo(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(docId) && docId == 'info' && isOwner(userId) && isValidPrivateInfo(incoming(), userId) && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(docId) && docId == 'info' && isOwner(userId);
+      }
+
+      // Personal garden plants
+      match /plants/{plantId} {
+        allow get: if isValidId(userId) && isValidId(plantId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(plantId) && isOwner(userId) && isValidUserPlant(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(plantId) && isOwner(userId) && isValidUserPlant(incoming(), userId) && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(plantId) && isOwner(userId);
+      }
+
+      // Personal reported green spots
+      match /spots/{spotId} {
+        allow get: if isValidId(userId) && isValidId(spotId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(spotId) && isOwner(userId) && isValidUserSpot(incoming(), userId);
+        allow update: if isValidId(userId) && isValidId(spotId) && isOwner(userId) && isValidUserSpot(incoming(), userId) && incoming().ownerId == existing().ownerId;
+        allow delete: if isValidId(userId) && isValidId(spotId) && isOwner(userId);
+      }
+    }
+  }
+}

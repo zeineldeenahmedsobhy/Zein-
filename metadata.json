@@ -1,0 +1,6 @@
+{
+  "name": "Sproutly",
+  "description": "Colorful urban greening, smart plant care, community green spot tracker, eco trivia, bilingual facts, and customizable voice AI companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
